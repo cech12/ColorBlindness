@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -27,7 +26,6 @@ public final class ClientGameTestRunner {
     public static final String REPORT_PROPERTY = "colorblindness.clientgametest.report";
     /** System property that also runs the disabled tests, to reproduce their bugs. */
     public static final String RUN_DISABLED_PROPERTY = "colorblindness.clientgametest.runDisabled";
-    private static final int TIMEOUT_MINUTES = 10;
 
     /** skipped tests with the reason */
     private static final Map<String, String> skipped = new LinkedHashMap<>();
@@ -44,13 +42,6 @@ public final class ClientGameTestRunner {
         if (report == null) {
             return;
         }
-        Thread watchdog = new Thread(() -> {
-            ClientTestContext.sleep(TimeUnit.MINUTES.toMillis(TIMEOUT_MINUTES));
-            Constants.LOG.error("The client game tests did not finish within {} minutes", TIMEOUT_MINUTES);
-            Runtime.getRuntime().halt(2);
-        }, "client game test watchdog");
-        watchdog.setDaemon(true);
-        watchdog.start();
         Thread runner = new Thread(() -> System.exit(runAll(loaderTests, Path.of(report)) ? 0 : 1), "client game tests");
         runner.setDaemon(true);
         runner.start();

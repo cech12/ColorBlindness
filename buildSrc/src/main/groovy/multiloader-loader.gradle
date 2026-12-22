@@ -94,3 +94,8 @@ tasks.named('processGametestResources', ProcessResources) {
     }
     inputs.properties(gametestExpandProps)
 }
+
+// If the client cannot start, Minecraft shows an error dialog and waits for a click. Without timeout a CI job would hang.
+tasks.withType(JavaExec).matching { it.name in ['runClientGameTest', 'runGametestClient'] }.configureEach {
+    timeout = java.time.Duration.ofMinutes(10)
+}

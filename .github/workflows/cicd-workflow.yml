@@ -21,17 +21,15 @@ jobs:
       java-version: 25
       gametest: true
   client-gametest:
-    # the rendering can only be tested in a real client: virtual display and software rendering
-    name: Client Game Test ${{ matrix.loader }}
+    # The rendering can only be tested in a real client: virtual display and software rendering.
+    # One job for all loaders, one after another: separate jobs would download everything several times, and Maven
+    # Central rejects too many requests.
+    name: Client Game Test
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        loader: [ fabric, forge, neoforge ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -44,20 +42,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
-      - name: Install virtual display and software renderer
+      - name: Install Vulkan software renderer
+        # Xvfb and the OpenGL software renderer are part of the runner image, but the virtual display has no suitable
+        # OpenGL visual for Minecraft. Minecraft uses Vulkan then.
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y mesa-vulkan-drivers
       - name: Run client game tests
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
-          LOADER: ${{ matrix.loader }}
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew ":$LOADER:runClientGameTest" --no-daemon
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon --continue
       - name: Upload client game test report and logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: client-gametest-${{ matrix.loader }}
+          name: client-gametest
           if-no-files-found: ignore
           path: |
             */build/clientgametest-report.xml
