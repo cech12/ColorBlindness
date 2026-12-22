@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "colorblindness:effect/has_no_influence_on_the_entity",
+  "environment": "minecraft:default",
+  "structure": "colorblindness:platform",
+  "max_ticks": 100
+}
