@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "colorblindness:resources/effect_icons_exist",
+  "environment": "minecraft:default",
+  "structure": "colorblindness:platform",
+  "max_ticks": 100
+}
