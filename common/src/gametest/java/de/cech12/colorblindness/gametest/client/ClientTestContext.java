@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -73,14 +74,14 @@ public final class ClientTestContext {
         this.worldId = "clientgametest-" + System.currentTimeMillis();
         this.run(() -> this.minecraft.createWorldOpenFlows().createFreshLevel(
                 this.worldId,
-                new LevelSettings(this.worldId, GameType.CREATIVE,
-                        new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+                new LevelSettings(this.worldId, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                        new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(0, false, false),
                 registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                this.minecraft.gui.screen()));
+                this.minecraft.screen));
         this.waitFor("player joined the world", () -> this.minecraft.player != null && this.minecraft.level != null
                 && this.minecraft.getSingleplayerServer() != null && this.serverPlayer() != null);
-        this.waitFor("world is shown", () -> this.minecraft.gui.screen() == null && this.minecraft.gui.overlay() == null);
+        this.waitFor("world is shown", () -> this.minecraft.screen == null && this.minecraft.getOverlay() == null);
     }
 
     /** Leaves the world and deletes it. */
@@ -117,7 +118,7 @@ public final class ClientTestContext {
     public void reloadResources() {
         CompletableFuture<Void> reload = this.get(this.minecraft::reloadResourcePacks);
         await(reload, "resource reload");
-        this.waitFor("loading overlay is gone", () -> this.minecraft.gui.overlay() == null);
+        this.waitFor("loading overlay is gone", () -> this.minecraft.getOverlay() == null);
     }
 
     /**
@@ -141,15 +142,15 @@ public final class ClientTestContext {
     public NativeImage screenshot(int... colors) {
         SwatchScreen screen = this.get(() -> {
             SwatchScreen swatches = new SwatchScreen(colors);
-            this.minecraft.gui.setScreen(swatches);
+            this.minecraft.setScreen(swatches);
             return swatches;
         });
         this.waitFor("test screen is rendered", () -> screen.frames.get() >= 3);
         CompletableFuture<NativeImage> image = new CompletableFuture<>();
         this.run(() -> {
-            this.assertTrue(this.minecraft.gui.screen() == screen, "the test screen was closed by " + this.minecraft.gui.screen());
+            this.assertTrue(this.minecraft.screen == screen, "the test screen was closed by " + this.minecraft.screen);
             // the target still contains the last complete frame, that is also copied to the window
-            Screenshot.takeScreenshot(this.minecraft.gameRenderer.mainRenderTarget(), image::complete);
+            Screenshot.takeScreenshot(this.minecraft.getMainRenderTarget(), image::complete);
         });
         return await(image, "screenshot");
     }

@@ -37,7 +37,7 @@ for every loader on every pull request.
 - All versions live in `gradle.properties`. Every new field must also be added to the `expandProps` map in
   `buildSrc/src/main/groovy/multiloader-common.gradle`.
 - One branch per Minecraft version, the newest is `26.x`.
-- `CHANGELOG.md` follows Keep a Changelog, version scheme `<MC version>-<mod version>` (e.g. `26.3-5.2.0.0`).
+- `CHANGELOG.md` follows Keep a Changelog, version scheme `<MC version>-<mod version>` (e.g. `1.21.11-4.5.0.3`).
 - Every new feature or bugfix gets a game test (bugfixes as regression test that names the issue), and the feature
   table in `TESTING.md` is updated. Check that the new test fails when the feature is broken.
 - Each server test needs a test instance json in `common/src/gametest/resources/data/colorblindness/test_instance/`.

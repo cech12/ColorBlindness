@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.cech12.colorblindness.Constants;
 import de.cech12.colorblindness.client.EffectRendererHelper;
 import de.cech12.colorblindness.gametest.ExpectedEffect;
-import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.locale.Language;
 import org.apache.logging.log4j.Level;
@@ -106,7 +106,7 @@ final class ColorBlindnessClientTests {
         for (ExpectedEffect effect : ExpectedEffect.values()) {
             var expected = effect.id().withPrefix("mob_effect/");
             var loaded = context.get(() -> context.minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.GUI)
-                    .getSprite(Hud.getMobEffectSprite(effect.holder())).contents().name());
+                    .getSprite(Gui.getMobEffectSprite(effect.holder())).contents().name());
             context.assertTrue(loaded.equals(expected), "icon of " + effect.id() + " is " + loaded);
         }
     }
