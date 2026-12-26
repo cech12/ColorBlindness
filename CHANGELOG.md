@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [this versioning scheme](https://gist.github.com/cech12/69319028e88c50349a6b044000a6607b).
 
+## [Unreleased]
+### Changed
+- updated to Minecraft 26.4 and 26.4.1 (Fabric 0.169.4+26.4, NeoForge 26.4.0.34-beta, Forge 67.0.8)
+
 ## [26.3-5.2.0.0] - 2026-09-20
 ### Changed
 - updated to Minecraft 26.3 (Fabric 0.161.0+26.3, NeoForge 26.3.0.7-beta, Forge 66.0.2)
