@@ -39,9 +39,22 @@ minecraft {
         //}
         client {
             workingDir = file('runs/client')
+            // client game tests (see TESTING.md): ./gradlew :forge:runClientGameTest
+            with('gametest') {
+                workingDir = file('runs/clientgametest')
+                // ForgeGradle 7.0.0 does not add the default arguments of the client to the run of another source set
+                args '--launchTarget', 'forge_userdev_client', '--version', 'MOD_DEV', '--assetIndex', '{asset_index}', '--assetsDir', '{assets_root}', '--gameDir', '.'
+                systemProperty 'colorblindness.clientgametest.report', file('build/clientgametest-report.xml').absolutePath
+                systemProperty 'colorblindness.clientgametest.runDisabled', providers.gradleProperty('runDisabledTests').isPresent().toString()
+            }
         }
         server {
             workingDir = file('runs/server')
+        }
+        // GameTests (see TESTING.md): ./gradlew :forge:runGameTestServer
+        gameTestServer {
+            workingDir = file('runs/gametest')
+            args '--tests', "${mod_id}:*".toString(), '--report', file('build/gametest-report.xml').absolutePath
         }
         data {
             workingDir = file('runs/data')
@@ -50,8 +63,21 @@ minecraft {
     }
 }
 
-test {
-    failOnNoDiscoveredTests = false
+// ForgeGradle only creates run tasks for source sets that depend on Minecraft.
+configurations {
+    gametestImplementation.extendsFrom(implementation)
+}
+
+// ForgeGradle creates one run task per source set. Only the run of the gametest source set contains the tests, so the
+// common task name runGameTestServer (used by all loaders and the CI) delegates to it.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn 'runGametestGameTestServer'
+    enabled = false
+}
+
+// Same task name as on the other loaders for the client game tests.
+tasks.register('runClientGameTest') {
+    dependsOn 'runGametestClient'
 }
 
 sourceSets.main.resources.srcDir 'src/generated/resources'
