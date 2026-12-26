@@ -137,6 +137,16 @@ public final class ClientTestContext {
         }
     }
 
+    /** Waits until the game has rendered another frame. */
+    public void waitForNextFrame() {
+        SwatchScreen screen = this.get(() -> {
+            SwatchScreen swatches = new SwatchScreen(0xFFFFFF);
+            this.minecraft.gui.setScreen(swatches);
+            return swatches;
+        });
+        this.waitFor("next frame is rendered", () -> screen.frames.get() >= 1);
+    }
+
     /** Takes a screenshot of the stripes, or of the world without colors. The caller must close it. */
     public NativeImage screenshot(int... colors) {
         SwatchScreen screen = this.get(() -> {

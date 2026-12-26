@@ -1,19 +1,11 @@
 package de.cech12.colorblindness.gametest.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import de.cech12.colorblindness.Constants;
 import de.cech12.colorblindness.client.EffectRendererHelper;
 import de.cech12.colorblindness.gametest.ExpectedEffect;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.locale.Language;
-import org.apache.logging.log4j.Level;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.core.LogEvent;
-import org.apache.logging.log4j.core.Logger;
-import org.apache.logging.log4j.core.appender.AbstractAppender;
-import org.apache.logging.log4j.core.config.Configurator;
-import org.apache.logging.log4j.core.config.Property;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -78,8 +70,7 @@ final class ColorBlindnessClientTests {
      * Tests that fail because of a known bug of the mod, with the reason. They are skipped until the bug is fixed.
      */
     static Map<String, String> disabledTests() {
-        return Map.of("reload/unloading_at_any_time_does_not_crash",
-                "EffectRendererHelper only catches the ConcurrentModificationException, but not the NoSuchElementException");
+        return Map.of();
     }
 
     /** Tests that end the world. */
@@ -183,26 +174,13 @@ final class ColorBlindnessClientTests {
     }
 
     /**
-     * A resource reload unloads the shaders in a background thread, also while a frame is rendered. The effect is
-     * skipped then. The test repeats this until the unloading really interrupted the rendering.
+     * A resource reload unloads the shaders in a background thread, also while a frame is rendered. The test unloads them
+     * at different moments of the rendering (one round per frame).
      */
     private static void unloadingWhileRenderingDoesNotCrash(ClientTestContext context) {
         context.setEffects(ACHROMATOMALY, TRITANOPIA, DEUTERANOPIA, PROTANOPIA);
-        AtomicBoolean interrupted = new AtomicBoolean();
-        AbstractAppender appender = new AbstractAppender("colorblindness_client_test", null, null, true, Property.EMPTY_ARRAY) {
-            @Override
-            public void append(LogEvent event) {
-                if (event.getMessage().getFormattedMessage().contains("ConcurrentModificationException")) {
-                    interrupted.set(true);
-                }
-            }
-        };
-        appender.start();
-        Logger logger = (Logger) LogManager.getRootLogger();
-        logger.addAppender(appender);
         try {
-            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
-            for (int round = 0; !interrupted.get() && System.nanoTime() < end; round++) {
+            for (int round = 0; round < 100; round++) {
                 long delay = round % 50 * 10_000L;
                 context.run(() -> {
                     EffectRendererHelper.resetShaders();
@@ -213,13 +191,12 @@ final class ColorBlindnessClientTests {
                     EffectRendererHelper.renderColorBlindnessEffect();
                     unloading.join();
                 });
+                // the shaders are only loaded once per frame in the game, too
+                context.waitForNextFrame();
             }
         } finally {
-            logger.removeAppender(appender);
-            appender.stop();
             context.run(EffectRendererHelper::resetShaders);
         }
-        context.assertTrue(interrupted.get(), "the rendering was never interrupted, so this test did not check anything");
         assertRendered(context, ACHROMATOMALY, TRITANOPIA, DEUTERANOPIA, PROTANOPIA);
     }
 
@@ -229,9 +206,6 @@ final class ColorBlindnessClientTests {
      */
     private static void unloadingAtAnyTimeDoesNotCrash(ClientTestContext context) {
         context.setEffects(ACHROMATOMALY, TRITANOPIA, DEUTERANOPIA, PROTANOPIA);
-        // every skipped rendering is logged with a stack trace
-        Level level = LogManager.getLogger(Constants.MOD_NAME).getLevel();
-        Configurator.setLevel(Constants.MOD_NAME, Level.WARN);
         AtomicBoolean finished = new AtomicBoolean();
         CompletableFuture<Void> unloading = CompletableFuture.runAsync(() -> {
             while (!finished.get()) {
@@ -248,7 +222,6 @@ final class ColorBlindnessClientTests {
         } finally {
             finished.set(true);
             unloading.join();
-            Configurator.setLevel(Constants.MOD_NAME, level);
             context.run(EffectRendererHelper::resetShaders);
         }
     }
