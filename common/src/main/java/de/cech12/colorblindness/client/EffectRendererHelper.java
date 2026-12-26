@@ -15,7 +15,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
-import java.util.ConcurrentModificationException;
 import java.util.List;
 
 public class EffectRendererHelper {
@@ -32,16 +31,15 @@ public class EffectRendererHelper {
     private static final Identifier TRITANOPIA = Constants.id("tritanopia");
     private static final GraphicsResourceAllocator ALLOCATOR = GraphicsResourceAllocator.UNPOOLED;
 
-    private static final List<PostChain> activeShaders = new ArrayList<>();
-
-    private static PostChain achromatomalyShader;
-    private static PostChain achromatopsiaShader;
-    private static PostChain deuteranomalyShader;
-    private static PostChain deuteranopiaShader;
-    private static PostChain protanomalyShader;
-    private static PostChain protanopiaShader;
-    private static PostChain tritanomalyShader;
-    private static PostChain tritanopiaShader;
+    // volatile: a resource reload unloads the shaders in a background thread, also while a frame is rendered
+    private static volatile PostChain achromatomalyShader;
+    private static volatile PostChain achromatopsiaShader;
+    private static volatile PostChain deuteranomalyShader;
+    private static volatile PostChain deuteranopiaShader;
+    private static volatile PostChain protanomalyShader;
+    private static volatile PostChain protanopiaShader;
+    private static volatile PostChain tritanomalyShader;
+    private static volatile PostChain tritanopiaShader;
     private static Holder<MobEffect> achromatomalyHolder;
     private static Holder<MobEffect> achromatopsiaHolder;
     private static Holder<MobEffect> deuteranomalyHolder;
@@ -65,28 +63,22 @@ public class EffectRendererHelper {
             return;
         }
 
-        fillActiveShaders(player);
-
-        if (activeShaders.isEmpty()) {
-            return;
-        }
-
-        try {
-            for (PostChain shader : activeShaders) {
-                if (shader != null) {
-                    shader.process(mc.gameRenderer.mainRenderTarget(), ALLOCATOR);
-                }
+        for (PostChain shader : getActiveShaders(player)) {
+            if (shader != null) { // not loaded (yet)
+                shader.process(mc.gameRenderer.mainRenderTarget(), ALLOCATOR);
             }
-        } catch (ConcurrentModificationException ex) {
-            Constants.LOG.info("ConcurrentModificationException was thrown during iterating the colorblindness shader list. Skip rendering.", ex);
         }
     }
 
-    private static void fillActiveShaders(LocalPlayer player) {
-        activeShaders.clear();
+    /**
+     * @return shaders of the active effects in rendering order. The list is only used for one frame, so unloading the
+     * shaders cannot change it while it is iterated.
+     */
+    private static List<PostChain> getActiveShaders(LocalPlayer player) {
+        List<PostChain> activeShaders = new ArrayList<>();
         if (hasEffect(player, achromatopsiaHolder)) {
             activeShaders.add(achromatopsiaShader);
-            return;
+            return activeShaders;
         }
 
         if (hasEffect(player, achromatomalyHolder)) {
@@ -107,6 +99,7 @@ public class EffectRendererHelper {
         } else if (hasEffect(player, protanomalyHolder)) {
             activeShaders.add(protanomalyShader);
         }
+        return activeShaders;
     }
 
     private static boolean hasEffect(LocalPlayer player, Holder<MobEffect> effectHolder) {
@@ -123,7 +116,6 @@ public class EffectRendererHelper {
     }
 
     public static void unloadShaders() {
-        activeShaders.clear();
         achromatomalyShader = null;
         achromatopsiaShader = null;
         deuteranomalyShader = null;

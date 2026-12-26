@@ -82,7 +82,7 @@ The test classes are never part of the release jars.
 | The world is changed, not only the GUI | `render/changes_the_world` |
 | Reloading resources (F3+T) with active effects ([#34](https://github.com/cech12/ColorBlindness/issues/34)) | `reload/effects_still_work` |
 | Rendering while the shaders are not loaded or loaded twice | `reload/unloaded_shaders_are_skipped`, `reload/repeated_reset_keeps_the_shaders` |
-| Unloading the shaders while a frame is rendered | `reload/unloading_while_rendering_does_not_crash`, `reload/unloading_at_any_time_does_not_crash` (disabled) |
+| Unloading the shaders while a frame is rendered | `reload/unloading_while_rendering_does_not_crash`, `reload/unloading_at_any_time_does_not_crash` |
 | Names and icons are loaded by the client | `resources/effect_names_are_shown_translated`, `resources/effect_icons_are_loaded` |
 | Missing events are ignored (Forge, NeoForge) | `loader/missing_events_are_ignored` |
 
@@ -91,9 +91,7 @@ The test classes are never part of the release jars.
 Tests that fail because of a known bug are listed with a reason in `ColorBlindnessClientTests.disabledTests()`. They are
 reported as skipped. Remove the entry together with the bugfix.
 
-| Test | Bug |
-|---|---|
-| `reload/unloading_at_any_time_does_not_crash` | A resource reload clears the list of active shaders in a background thread. If this happens at an unlucky moment while the list is iterated, a `NoSuchElementException` is thrown, but `EffectRendererHelper.renderColorBlindnessEffect` only catches the `ConcurrentModificationException`. The game crashes ("Render Frame"). Affects all loaders, rare in practice. |
+Currently none.
 
 ## Not covered
 
