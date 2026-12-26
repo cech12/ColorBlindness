@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "colorblindness:resources/post_effects_have_expected_matrix",
+  "environment": "minecraft:default",
+  "structure": "colorblindness:platform",
+  "max_ticks": 100
+}
