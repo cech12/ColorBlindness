@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "colorblindness:effect/color_values_are_limited",
+  "environment": "minecraft:default",
+  "structure": "colorblindness:platform",
+  "max_ticks": 100
+}
